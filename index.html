@@ -38,6 +38,17 @@
 
 <body>
   <main class="page" aria-labelledby="page-title">
+    <button class="sound-toggle" type="button" data-sound-toggle aria-pressed="false"
+      aria-label="Wind and sea sounds" title="Enable sound" hidden>
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+        <path d="M10 17V5l10-2v12M10 9l10-2" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" />
+        <ellipse cx="7" cy="17" rx="3" ry="2.5" fill="currentColor" />
+        <ellipse cx="17" cy="15" rx="3" ry="2.5" fill="currentColor" />
+        <path class="sound-toggle__mute" d="M3 3l18 18" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" />
+      </svg>
+    </button>
     <div class="scene" aria-hidden="true">
       <img class="scene__layer scene__layer--background scene__placeholder" data-placeholder-for="background-image"
         src="data:image/webp;base64,UklGRqoAAABXRUJQVlA4IJ4AAACwBgCdASowABsAP0WMvlgwKKYjqrgMAgAoiWwAnTNHSngrDpnsHL48kXUR6lXBzjkba7xAnku3pUpEZ2AOAADdk1ornWLFHs+7xAQ+rkQz5qhEHWuzkS1OjpxRAcLVtXfd6V2wINFQsSrKVy1nmHvK0mdGBpqm39vHp0ZkwtiS/Hi2AzOYHRgaHsV49K5SItA+l6+SP9NhlU/wyBgAAA=="

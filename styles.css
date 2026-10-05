@@ -28,7 +28,8 @@ body {
   font-family: "Marcellus", "Times New Roman", serif;
 }
 
-a:focus-visible {
+a:focus-visible,
+button:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 7px;
 }
@@ -41,6 +42,36 @@ a:focus-visible {
   align-items: center;
   overflow: hidden;
   isolation: isolate;
+}
+
+.sound-toggle {
+  position: absolute;
+  z-index: 3;
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+  min-height: 44px;
+  width: 44px;
+  padding: 9px;
+  border: 1px solid rgba(243, 234, 213, 0.35);
+  border-radius: 2px;
+  background: rgba(16, 22, 26, 0.72);
+  color: var(--ivory);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sound-toggle svg {
+  display: block;
+}
+
+.sound-toggle[aria-pressed="true"] .sound-toggle__mute {
+  display: none;
+}
+
+.sound-toggle:hover,
+.sound-toggle[aria-pressed="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
 }
 
 .scene,
@@ -319,8 +350,8 @@ h1 {
 @media (max-width: 760px) {
   .scene__contrast {
     background:
-      linear-gradient(0deg, rgba(7, 12, 15, 0.92) 0%, rgba(7, 12, 15, 0.72) 43%, transparent 76%),
-      linear-gradient(90deg, rgba(7, 12, 15, 0.3), transparent 75%);
+      linear-gradient(0deg, rgba(7, 12, 15, 0.92) 0%, rgba(7, 12, 15, 0.72) 33%, transparent 50%),
+      linear-gradient(90deg, rgba(7, 12, 15, 0.3), transparent 50%);
   }
 
   .intro {

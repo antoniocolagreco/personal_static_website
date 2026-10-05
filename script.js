@@ -4,6 +4,178 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const windAtmosphere = document.querySelector("[data-wind-atmosphere]");
 const leafAtmosphere = document.querySelector("[data-leaf-atmosphere]");
 const fullImages = document.querySelectorAll("[data-full-image]");
+const soundToggle = document.querySelector("[data-sound-toggle]");
+const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+
+if (soundToggle && AudioContextClass) {
+  let audioContext;
+  let masterGain;
+  let soundEnabled = true;
+  let suspendTimer = 0;
+
+  function createAmbience() {
+    audioContext = new AudioContextClass();
+    audioContext.addEventListener("statechange", updateSoundButton);
+    masterGain = audioContext.createGain();
+    masterGain.gain.value = 0;
+    masterGain.connect(audioContext.destination);
+
+    function createNoise(duration) {
+      const buffer = audioContext.createBuffer(
+        2,
+        audioContext.sampleRate * duration,
+        audioContext.sampleRate,
+      );
+
+      for (let channel = 0; channel < buffer.numberOfChannels; channel += 1) {
+        const samples = buffer.getChannelData(channel);
+        let brown = 0;
+
+        for (let index = 0; index < samples.length; index += 1) {
+          brown = (brown + (Math.random() * 2 - 1) * 0.02) / 1.02;
+          samples[index] = brown * 3.5;
+        }
+
+        const seamLength = Math.floor(audioContext.sampleRate * 0.1);
+        const seamOffset = samples[0] - samples[samples.length - 1];
+
+        for (let index = 0; index < seamLength; index += 1) {
+          samples[samples.length - seamLength + index] +=
+            seamOffset * index / (seamLength - 1);
+        }
+      }
+
+      const source = audioContext.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.start();
+      return source;
+    }
+
+    function modulate(parameter, frequency, depth) {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.frequency.value = frequency;
+      gain.gain.value = depth;
+      oscillator.connect(gain);
+      gain.connect(parameter);
+      oscillator.start();
+    }
+
+    const windFilter = audioContext.createBiquadFilter();
+    windFilter.type = "bandpass";
+    windFilter.frequency.value = 650;
+    windFilter.Q.value = 0.35;
+    const windGain = audioContext.createGain();
+    windGain.gain.value = 0.11;
+    createNoise(17).connect(windFilter);
+    windFilter.connect(windGain);
+    windGain.connect(masterGain);
+    modulate(windGain.gain, 0.027, 0.025);
+    modulate(windGain.gain, 0.071, 0.01);
+    modulate(windFilter.frequency, 0.019, 100);
+
+    const seaLowpass = audioContext.createBiquadFilter();
+    seaLowpass.type = "lowpass";
+    seaLowpass.frequency.value = 900;
+    seaLowpass.Q.value = 0.5;
+    const seaHighpass = audioContext.createBiquadFilter();
+    seaHighpass.type = "highpass";
+    seaHighpass.frequency.value = 180;
+    const seaGain = audioContext.createGain();
+    seaGain.gain.value = 0.13;
+    createNoise(23).connect(seaLowpass);
+    seaLowpass.connect(seaHighpass);
+    seaHighpass.connect(seaGain);
+    seaGain.connect(masterGain);
+    modulate(seaGain.gain, 0.075, 0.035);
+    modulate(seaGain.gain, 0.013, 0.012);
+    modulate(seaLowpass.frequency, 0.075, 340);
+  }
+
+  function updateSoundButton() {
+    const soundPlaying = soundEnabled && audioContext?.state === "running";
+    soundToggle.setAttribute("aria-pressed", String(soundPlaying));
+    soundToggle.title = soundPlaying
+      ? "Sound on"
+      : soundEnabled ? "Enable sound" : "Sound off";
+  }
+
+  async function updateAudio() {
+    window.clearTimeout(suspendTimer);
+
+    if (soundEnabled && !document.hidden) {
+      await audioContext.resume();
+
+      if (!soundEnabled || document.hidden) {
+        await audioContext.suspend();
+        return;
+      }
+
+      masterGain.gain.setTargetAtTime(0.25, audioContext.currentTime, 0.5);
+    } else {
+      masterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.08);
+      suspendTimer = window.setTimeout(() => {
+        audioContext.suspend().catch(handleAudioError);
+      }, 400);
+    }
+  }
+
+  function handleAudioError() {
+    soundEnabled = false;
+    if (masterGain) {
+      masterGain.gain.value = 0;
+    }
+    updateSoundButton();
+    soundToggle.title = "Sound unavailable";
+  }
+
+  soundToggle.hidden = false;
+  soundToggle.addEventListener("click", async () => {
+    soundToggle.disabled = true;
+
+    try {
+      if (!audioContext) {
+        createAmbience();
+      }
+
+      soundEnabled = !(soundEnabled && audioContext.state === "running");
+      await updateAudio();
+      updateSoundButton();
+    } catch {
+      handleAudioError();
+    } finally {
+      soundToggle.disabled = false;
+    }
+  });
+
+  function startAudioOnInteraction(event) {
+    if (
+      soundEnabled &&
+      audioContext?.state === "suspended" &&
+      !soundToggle.contains(event.target)
+    ) {
+      updateAudio().catch(handleAudioError);
+    }
+  }
+
+  document.addEventListener("click", startAudioOnInteraction);
+  document.addEventListener("keydown", startAudioOnInteraction);
+
+  document.addEventListener("visibilitychange", () => {
+    if (audioContext) {
+      updateAudio().catch(handleAudioError);
+    }
+  });
+
+  try {
+    createAmbience();
+    updateSoundButton();
+    updateAudio().catch(handleAudioError);
+  } catch {
+    handleAudioError();
+  }
+}
 
 for (const image of fullImages) {
   const placeholder = document.querySelector(
